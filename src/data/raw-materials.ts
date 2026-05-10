@@ -1,0 +1,60 @@
+import { RawMaterial } from '@/domain/models/material'
+
+export const rawMaterials: RawMaterial[] = [
+  {
+    id: '1',
+    code: 'MP-001',
+    name: 'Arroz Premium',
+    quantity: 150,
+    unit: 'kg',
+    minStock: 50,
+  },
+  {
+    id: '2',
+    code: 'MP-002',
+    name: 'Aceite Vegetal',
+    quantity: 8,
+    unit: 'L',
+    minStock: 20,
+  },
+  {
+    id: '3',
+    code: 'MP-003',
+    name: 'Pollo',
+    quantity: 5,
+    unit: 'kg',
+    minStock: 15,
+  },
+  {
+    id: '4',
+    code: 'MP-004',
+    name: 'Carne de Res',
+    quantity: 12.5,
+    unit: 'kg',
+    minStock: 20,
+  },
+  {
+    id: '5',
+    code: 'MP-005',
+    name: 'Leche Entera',
+    quantity: 5,
+    unit: 'L',
+    minStock: 15,
+  },
+  {
+    id: '6',
+    code: 'MP-006',
+    name: 'Harina de Trigo',
+    quantity: 80,
+    unit: 'kg',
+    minStock: 25,
+  },
+  {
+    id: '7',
+    code: 'MP-007',
+    name: 'Pasta',
+    quantity: 40,
+    unit: 'kg',
+    minStock: 15,
+  },
+]
