@@ -1,32 +1,42 @@
-import { MenuItem } from '@/domain/models/menu'
+import { Menu } from '@/domain/models/menu'
 
-export const menus: MenuItem[] = [
+const today = new Date().toISOString().split('T')[0]
+
+export const menus: Menu[] = [
   {
-    id: '1',
-    type: 'breakfast',
-    label: 'Desayuno',
-    date: new Date().toISOString().split('T')[0],
-    dishes: ['Arepa con queso', 'Jugo de naranja natural', 'Fruta de estación'],
+    idMenu: 1,
+    idUsuario: 2,
+    nombre: 'Desayuno corporativo',
+    descripcion: 'Arepa con queso\nJugo de naranja natural\nFruta de estación',
+    tipoComida: 'desayuno',
+    estado: 'activo',
+    fechaCreacion: today,
   },
   {
-    id: '2',
-    type: 'lunch',
-    label: 'Almuerzo',
-    date: new Date().toISOString().split('T')[0],
-    dishes: ['Pollo al horno con hierbas', 'Arroz primavera', 'Ensalada mixta', 'Jugo de frutas'],
+    idMenu: 2,
+    idUsuario: 2,
+    nombre: 'Almuerzo ejecutivo',
+    descripcion: 'Pollo al horno con hierbas\nArroz primavera\nEnsalada mixta\nJugo de frutas',
+    tipoComida: 'almuerzo',
+    estado: 'activo',
+    fechaCreacion: today,
   },
   {
-    id: '3',
-    type: 'snack',
-    label: 'Merienda',
-    date: new Date().toISOString().split('T')[0],
-    dishes: ['Yogurt parfait', 'Galletas integrales', 'Té o café'],
+    idMenu: 3,
+    idUsuario: 2,
+    nombre: 'Merienda saludable',
+    descripcion: 'Yogurt parfait\nGalletas integrales\nTé o café',
+    tipoComida: 'merienda',
+    estado: 'activo',
+    fechaCreacion: today,
   },
   {
-    id: '4',
-    type: 'dinner',
-    label: 'Cena',
-    date: new Date().toISOString().split('T')[0],
-    dishes: ['Sopa de vegetales', 'Ensalada César', 'Pan artesanal'],
+    idMenu: 4,
+    idUsuario: 2,
+    nombre: 'Cena ligera',
+    descripcion: 'Sopa de vegetales\nEnsalada César\nPan artesanal',
+    tipoComida: 'cena',
+    estado: 'activo',
+    fechaCreacion: today,
   },
 ]

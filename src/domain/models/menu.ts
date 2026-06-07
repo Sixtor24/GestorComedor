@@ -1,9 +1,12 @@
-export type MealType = 'breakfast' | 'lunch' | 'snack' | 'dinner'
+import { EstadoEntidad } from './personal'
+import { TipoComida } from './tipo-comida'
 
-export interface MenuItem {
-  id: string
-  type: MealType
-  label: string
-  date: string
-  dishes: string[]
+export interface Menu {
+  idMenu: number
+  idUsuario: number
+  descripcion: string
+  tipoComida: TipoComida
+  estado: EstadoEntidad
+  fechaCreacion: string
+  nombre: string
 }

@@ -1,110 +1,91 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { mockApi } from '@/infrastructure/repositories/mock-api'
-import { CompanyEmployee, DiningWorker } from '@/domain/models/employee'
-import { Material, RawMaterial } from '@/domain/models/material'
-import { MenuItem } from '@/domain/models/menu'
-import { Schedule } from '@/domain/models/schedule'
-import { DailyRecord } from '@/domain/models/daily-record'
+import { Personal } from '@/domain/models/personal'
+import { Usuario } from '@/domain/models/usuario'
+import { Menu } from '@/domain/models/menu'
+import { HorarioServicio } from '@/domain/models/horario-servicio'
+import { RegistroComida } from '@/domain/models/registro-comida'
+import { Movimiento } from '@/domain/models/movimiento'
+import { MateriaPrima } from '@/domain/models/materia-prima'
 
-// Company Employees
-export function useCompanyEmployees() {
+export type PublicUsuario = Omit<Usuario, 'contrasena'>
+
+export function usePersonal() {
   return useQuery({
-    queryKey: ['companyEmployees'],
-    queryFn: mockApi.getCompanyEmployees,
+    queryKey: ['personal'],
+    queryFn: mockApi.getPersonal,
   })
 }
 
-export function useAddCompanyEmployee() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (data: Omit<CompanyEmployee, 'id'>) => mockApi.addCompanyEmployee(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['companyEmployees'] }),
-  })
-}
-
-export function useUpdateCompanyEmployee() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CompanyEmployee> }) =>
-      mockApi.updateCompanyEmployee(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['companyEmployees'] }),
-  })
-}
-
-export function useDeleteCompanyEmployee() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => mockApi.deleteCompanyEmployee(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['companyEmployees'] }),
-  })
-}
-
-// Dining Workers
-export function useDiningWorkers() {
+export function usePersonalEmpresa() {
   return useQuery({
-    queryKey: ['diningWorkers'],
-    queryFn: mockApi.getDiningWorkers,
+    queryKey: ['personal', 'empresa'],
+    queryFn: mockApi.getPersonalEmpresa,
   })
 }
 
-export function useAddDiningWorker() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (data: Omit<DiningWorker, 'id'>) => mockApi.addDiningWorker(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['diningWorkers'] }),
-  })
-}
-
-export function useUpdateDiningWorker() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<DiningWorker> }) =>
-      mockApi.updateDiningWorker(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['diningWorkers'] }),
-  })
-}
-
-export function useDeleteDiningWorker() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => mockApi.deleteDiningWorker(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['diningWorkers'] }),
-  })
-}
-
-// Materials
-export function useMaterials() {
+export function usePersonalComedor() {
   return useQuery({
-    queryKey: ['materials'],
-    queryFn: mockApi.getMaterials,
+    queryKey: ['personal', 'comedor'],
+    queryFn: mockApi.getPersonalComedor,
   })
 }
 
-export function useAddMaterial() {
+export function useAddPersonal() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<Material, 'id'>) => mockApi.addMaterial(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['materials'] }),
+    mutationFn: (data: Omit<Personal, 'idPersonal'>) => mockApi.addPersonal(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['personal'] })
+    },
   })
 }
 
-// Raw Materials
-export function useRawMaterials() {
+export function useUpdatePersonal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idPersonal, data }: { idPersonal: number; data: Partial<Personal> }) =>
+      mockApi.updatePersonal(idPersonal, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['personal'] }),
+  })
+}
+
+export function useDeletePersonal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (idPersonal: number) => mockApi.deletePersonal(idPersonal),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['personal'] }),
+  })
+}
+
+export function useMateriaPrimaInventario() {
   return useQuery({
-    queryKey: ['rawMaterials'],
-    queryFn: mockApi.getRawMaterials,
+    queryKey: ['materiaPrimaInventario'],
+    queryFn: mockApi.getMateriaPrimaInventario,
   })
 }
 
-export function useAddRawMaterial() {
+export function useAddMateriaPrima() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<RawMaterial, 'id'>) => mockApi.addRawMaterial(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['rawMaterials'] }),
+    mutationFn: ({
+      data,
+      idUsuario,
+      stockInicial,
+      stockMinimo,
+    }: {
+      data: Omit<MateriaPrima, 'idMateriaPrima' | 'idMovimiento'>
+      idUsuario: number
+      stockInicial: number
+      stockMinimo?: number
+    }) => mockApi.addMateriaPrima(data, idUsuario, stockInicial, stockMinimo),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
+      qc.invalidateQueries({ queryKey: ['movimientos'] })
+    },
   })
 }
 
-// Menus
 export function useMenus() {
   return useQuery({
     queryKey: ['menus'],
@@ -115,40 +96,94 @@ export function useMenus() {
 export function useUpdateMenu() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<MenuItem> }) =>
-      mockApi.updateMenu(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['menus'] }),
+    mutationFn: ({
+      idMenu,
+      data,
+      idUsuario,
+    }: {
+      idMenu: number
+      data: Partial<Menu>
+      idUsuario?: number
+    }) => mockApi.updateMenu(idMenu, data, idUsuario),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['menus'] })
+      qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
+      qc.invalidateQueries({ queryKey: ['movimientos'] })
+    },
   })
 }
 
-// Schedules
-export function useSchedules() {
+export function useHorarios() {
   return useQuery({
-    queryKey: ['schedules'],
-    queryFn: mockApi.getSchedules,
+    queryKey: ['horarios'],
+    queryFn: mockApi.getHorarios,
   })
 }
 
-export function useAddSchedule() {
+export function useAddHorario() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<Schedule, 'id'>) => mockApi.addSchedule(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules'] }),
+    mutationFn: (data: Omit<HorarioServicio, 'idHorario'>) => mockApi.addHorario(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['horarios'] }),
   })
 }
 
-// Daily Records
-export function useDailyRecords() {
+export function useRegistrosComida() {
   return useQuery({
-    queryKey: ['dailyRecords'],
-    queryFn: mockApi.getDailyRecords,
+    queryKey: ['registrosComida'],
+    queryFn: mockApi.getRegistrosComida,
   })
 }
 
-export function useAddDailyRecord() {
+export function useAddRegistroComida() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<DailyRecord, 'id'>) => mockApi.addDailyRecord(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['dailyRecords'] }),
+    mutationFn: (data: Omit<RegistroComida, 'idRegistro'>) => mockApi.addRegistroComida(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['registrosComida'] }),
+  })
+}
+
+export function useAddMovimiento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      movement,
+      idMateriaPrima,
+    }: {
+      movement: Omit<Movimiento, 'idMovimiento'>
+      idMateriaPrima: number
+    }) => mockApi.addMovimiento(movement, idMateriaPrima),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['movimientos'] })
+      qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
+    },
+  })
+}
+
+export function useDetalleMenu() {
+  return useQuery({
+    queryKey: ['detalleMenu'],
+    queryFn: mockApi.getDetalleMenu,
+  })
+}
+
+export function useMovimientos() {
+  return useQuery({
+    queryKey: ['movimientos'],
+    queryFn: mockApi.getMovimientos,
+  })
+}
+
+export function useUsuarios() {
+  return useQuery({
+    queryKey: ['usuarios'],
+    queryFn: mockApi.getUsuarios,
+  })
+}
+
+export function useReportes() {
+  return useQuery({
+    queryKey: ['reportes'],
+    queryFn: mockApi.getReportes,
   })
 }

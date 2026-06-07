@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSupervisorReportsRouteImport } from './routes/_authenticated/supervisor/reports'
 import { Route as AuthenticatedSupervisorDailyRecordRouteImport } from './routes/_authenticated/supervisor/daily-record'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedAdminSchedulesRouteImport } from './routes/_authenticated/admin/schedules'
 import { Route as AuthenticatedAdminPersonalRouteImport } from './routes/_authenticated/admin/personal'
 import { Route as AuthenticatedAdminPanelRouteImport } from './routes/_authenticated/admin/panel'
@@ -54,6 +55,11 @@ const AuthenticatedSupervisorDailyRecordRoute =
     path: '/supervisor/daily-record',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminSchedulesRoute =
   AuthenticatedAdminSchedulesRouteImport.update({
     id: '/admin/schedules',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/admin/panel': typeof AuthenticatedAdminPanelRoute
   '/admin/personal': typeof AuthenticatedAdminPersonalRoute
   '/admin/schedules': typeof AuthenticatedAdminSchedulesRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/supervisor/daily-record': typeof AuthenticatedSupervisorDailyRecordRoute
   '/supervisor/reports': typeof AuthenticatedSupervisorReportsRoute
 }
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/admin/panel': typeof AuthenticatedAdminPanelRoute
   '/admin/personal': typeof AuthenticatedAdminPersonalRoute
   '/admin/schedules': typeof AuthenticatedAdminSchedulesRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/supervisor/daily-record': typeof AuthenticatedSupervisorDailyRecordRoute
   '/supervisor/reports': typeof AuthenticatedSupervisorReportsRoute
 }
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/panel': typeof AuthenticatedAdminPanelRoute
   '/_authenticated/admin/personal': typeof AuthenticatedAdminPersonalRoute
   '/_authenticated/admin/schedules': typeof AuthenticatedAdminSchedulesRoute
+  '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/supervisor/daily-record': typeof AuthenticatedSupervisorDailyRecordRoute
   '/_authenticated/supervisor/reports': typeof AuthenticatedSupervisorReportsRoute
 }
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/admin/panel'
     | '/admin/personal'
     | '/admin/schedules'
+    | '/admin/users'
     | '/supervisor/daily-record'
     | '/supervisor/reports'
   fileRoutesByTo: FileRoutesByTo
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/admin/panel'
     | '/admin/personal'
     | '/admin/schedules'
+    | '/admin/users'
     | '/supervisor/daily-record'
     | '/supervisor/reports'
   id:
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/panel'
     | '/_authenticated/admin/personal'
     | '/_authenticated/admin/schedules'
+    | '/_authenticated/admin/users'
     | '/_authenticated/supervisor/daily-record'
     | '/_authenticated/supervisor/reports'
   fileRoutesById: FileRoutesById
@@ -233,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/supervisor/daily-record'
       fullPath: '/supervisor/daily-record'
       preLoaderRoute: typeof AuthenticatedSupervisorDailyRecordRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/users': {
+      id: '/_authenticated/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/schedules': {
@@ -296,6 +315,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminPanelRoute: typeof AuthenticatedAdminPanelRoute
   AuthenticatedAdminPersonalRoute: typeof AuthenticatedAdminPersonalRoute
   AuthenticatedAdminSchedulesRoute: typeof AuthenticatedAdminSchedulesRoute
+  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedSupervisorDailyRecordRoute: typeof AuthenticatedSupervisorDailyRecordRoute
   AuthenticatedSupervisorReportsRoute: typeof AuthenticatedSupervisorReportsRoute
 }
@@ -311,6 +331,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminPanelRoute: AuthenticatedAdminPanelRoute,
   AuthenticatedAdminPersonalRoute: AuthenticatedAdminPersonalRoute,
   AuthenticatedAdminSchedulesRoute: AuthenticatedAdminSchedulesRoute,
+  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedSupervisorDailyRecordRoute:
     AuthenticatedSupervisorDailyRecordRoute,
   AuthenticatedSupervisorReportsRoute: AuthenticatedSupervisorReportsRoute,
