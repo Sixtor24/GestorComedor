@@ -1,258 +1,152 @@
 # Sistema de Gestión de Comedor
 
-Aplicación frontend para la gestión integral de servicios de comedor corporativo.
+Aplicación para la gestión integral de servicios de comedor corporativo: personal, inventario, menús, horarios, registro de comidas y reportes.
 
-## Stack Tecnológico
+## Stack
 
-- **React 18** + TypeScript
-- **Vite** como bundler
-- **TanStack Router** (file-based routing)
-- **TanStack Query** para gestión de datos
-- **Zustand** para estado global
-- **Tailwind CSS** con paleta personalizada
-- **Lucide React** para iconografía
+- **React 18** + TypeScript + Vite
+- **TanStack Router** + **TanStack Query** + Zustand
+- **Supabase** (Auth + Postgres + RLS)
+- **Prisma** (schema y migraciones)
+- Tailwind CSS + componentes UI propios
 
-## Instalación
+## Inicio rápido (modo demo sin Supabase)
 
 ```bash
 pnpm install
+# En .env.local: VITE_USE_MOCK=true
+pnpm dev
 ```
 
-## Desarrollo
-
-```bash
-pnpm run dev
-```
-
-La app estará disponible en `http://localhost:3000`
-
-## Credenciales de Prueba
+Credenciales mock:
 
 | Usuario | Contraseña | Rol |
 |---------|------------|-----|
 | admin | admin | Administrador |
 | supervisor | supervisor | Supervisor |
 
-## Estructura (Clean Architecture)
+## Conectar Supabase + Prisma
 
-```
-src/
-├── domain/models/       → Entidades e interfaces
-├── application/hooks/   → Hooks TanStack Query
-├── infrastructure/      → Repositorios mock
-├── data/                → Datos mock
-├── store/               → Zustand (auth, UI)
-├── routes/              → Páginas file-based
-└── lib/                 → Utilidades
-```
+### 1. Crear proyecto Supabase
 
-## Paleta de Colores
+1. Ve a [supabase.com](https://supabase.com) y crea un proyecto.
+2. En **Settings → API**, copia:
+   - Project URL → `VITE_SUPABASE_URL`
+   - anon public key → `VITE_SUPABASE_ANON_KEY`
+   - service_role key → `SUPABASE_SERVICE_ROLE_KEY` (solo para seed, nunca en frontend)
+3. En **Settings → Database**, copia la connection string:
+   - `DATABASE_URL` (pooler, puerto 6543, `?pgbouncer=true`)
+   - `DIRECT_URL` (direct, puerto 5432)
 
-- **Primary:** #002B5B
-- **Secondary:** #36454F
-- **Accent:** #F97316
-- **Background:** #F8FAFC
-
-
-## Fin del README
-
-   ```bash
-   pnpm dlx @better-auth/cli secret
-   ```
-
-2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
-
-### Adding a Database (Optional)
-
-Better Auth can work in stateless mode, but to persist user data, add a database:
-
-```typescript
-// src/lib/auth.ts
-import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-
-export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
-  // ... rest of config
-});
-```
-
-Then run migrations:
+### 2. Configurar variables de entorno
 
 ```bash
-pnpm dlx @better-auth/cli migrate
+cp .env.example .env.local   # variables VITE_* para el frontend
+cp .env.example .env         # DATABASE_URL, DIRECT_URL, SERVICE_ROLE para Prisma/seed
 ```
 
+Edita `.env.local`:
 
-## T3Env
-
-- You can use T3Env to add type safety to your environment variables.
-- Add Environment variables to the `src/env.mjs` file.
-- Use the environment variables in your code.
-
-### Usage
-
-```ts
-import { env } from "#/env";
-
-console.log(env.VITE_APP_TITLE);
+```env
+VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
+VITE_SUPABASE_ANON_KEY=tu-anon-key
+VITE_USE_MOCK=false
 ```
 
+Edita `.env` (no commitear):
 
-
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
+```env
+DATABASE_URL=postgresql://...
+DIRECT_URL=postgresql://...
+SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key
+VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
 ```
 
-Then anywhere in your JSX you can use it like so:
+### 3. Habilitar Auth
 
-```tsx
-<Link to="/about">About</Link>
+En Supabase Dashboard → **Authentication → Providers → Email**: habilitar Email.
+
+### 4. Ejecutar migraciones
+
+```bash
+pnpm install
+pnpm db:generate
+pnpm db:push          # o pnpm db:migrate:dev para migraciones versionadas
 ```
 
-This will create a link that will navigate to the `/about` route.
+Luego en el **SQL Editor** de Supabase, ejecuta el contenido de:
 
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
+`supabase/migrations/20250607000001_rls_and_views.sql`
 
-### Using A Layout
+### 5. Seed de datos demo
 
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
+```bash
+pnpm db:seed
 ```
 
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
+Credenciales tras seed:
 
-## Server Functions
+| Email | Contraseña | Rol |
+|-------|------------|-----|
+| admin@comedor.local | Admin123! | Administrador |
+| supervisor@comedor.local | Supervisor123! | Supervisor |
 
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
+### 6. Edge Function (opcional, crear usuarios desde admin)
 
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
+```bash
+supabase functions deploy create-user
 ```
 
-## API Routes
+### 7. Iniciar aplicación
 
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
+```bash
+pnpm dev
 ```
 
-## Data Fetching
+Abre `http://localhost:3000` e inicia sesión con las credenciales del seed.
 
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
+## Estructura
 
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
+```
+prisma/schema.prisma     → Esquema ER (9 tablas)
+prisma/seed.ts           → Datos demo + usuarios Auth
+supabase/migrations/     → RLS, vistas, funciones SQL
+src/
+├── domain/models/       → Entidades TypeScript
+├── application/hooks/   → TanStack Query
+├── infrastructure/      → Repositorios (mock | supabase)
+├── lib/supabase/        → Cliente y tipos
+├── components/          → UI reutilizable
+└── routes/              → Páginas
 ```
 
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
+## Módulos
 
-# Demo files
+| Módulo | Ruta | Roles |
+|--------|------|-------|
+| Dashboard | `/dashboard` | admin, supervisor |
+| Horarios | `/admin/schedules` | admin, supervisor |
+| Alimentos | `/admin/inventory-food` | admin, supervisor |
+| Materiales | `/admin/inventory-materials` | admin, supervisor |
+| Menús | `/admin/menus` | consulta: ambos; edición: supervisor |
+| Registro diario | `/supervisor/daily-record` | supervisor |
+| Reportes | `/supervisor/reports` | admin, supervisor |
+| Usuarios | `/admin/users` | admin |
+| Personal | `/admin/personal` | admin |
+| Panel admin | `/admin/panel` | admin |
 
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
+## Scripts
 
-# Learn More
+| Comando | Descripción |
+|---------|-------------|
+| `pnpm dev` | Servidor de desarrollo |
+| `pnpm build` | Build producción |
+| `pnpm db:push` | Sincronizar schema Prisma → Postgres |
+| `pnpm db:seed` | Insertar datos demo |
+| `pnpm db:generate` | Generar Prisma Client |
 
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
+## Paleta
 
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- Primary: `#002B5B`
+- Accent: `#F97316`
+- Tipografía: **Poppins** (400–700)

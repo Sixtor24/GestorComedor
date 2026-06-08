@@ -1,9 +1,12 @@
+export type TipoItem = 'material' | 'alimento'
+
 export interface MateriaPrima {
   idMateriaPrima: number
   nombre: string
   codigo: number
   descripcion: string
   categoria: string
+  tipoItem?: TipoItem
   fechaVencimiento: string
   requiereRefrigeracion: boolean
   idMovimiento?: number

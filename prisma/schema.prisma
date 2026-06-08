@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Rol {
+  admin
+  supervisor
+}
+
+enum EstadoEntidad {
+  activo
+  inactivo
+}
+
+enum TipoComida {
+  desayuno
+  almuerzo
+  merienda
+  cena
+}
+
+enum TipoMovimiento {
+  entrada
+  salida
+  ajuste
+}
+
+enum TipoPersonal {
+  empresa
+  comedor
+}
+
+enum TipoDocumento {
+  V
+  E
+  J
+  G
+}
+
+enum TipoItem {
+  material
+  alimento
+}
+
+model Personal {
+  idPersonal       Int           @id @default(autoincrement()) @map("id_personal")
+  nombresApellidos String        @map("nombres_apellidos")
+  tipoDocumento    TipoDocumento @map("tipo_documento")
+  numeroDocumento  Int           @map("numero_documento")
+  tipoPersonal     TipoPersonal  @map("tipo_personal")
+  cargo            String
+  estado           EstadoEntidad @default(activo)
+  fechaIngreso     DateTime      @map("fecha_ingreso") @db.Date
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuarios        Usuario[]
+  registrosComida RegistroComida[]
+
+  @@map("personal")
+}
+
+model Usuario {
+  idUsuario     Int           @id @default(autoincrement()) @map("id_usuario")
+  authUserId    String?       @unique @map("auth_user_id") @db.Uuid
+  nombreUsuario String        @map("nombre_usuario")
+  email         String?       @unique
+  estado        EstadoEntidad @default(activo)
+  rol           Rol
+  fechaCreacion DateTime      @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+  ultimoAcceso  DateTime?     @map("ultimo_acceso") @db.Date
+  idPersonal    Int?          @map("id_personal")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  personal    Personal?    @relation(fields: [idPersonal], references: [idPersonal])
+  menus       Menu[]
+  movimientos Movimiento[]
+  reportes    Reporte[]
+
+  @@index([idPersonal])
+  @@map("usuario")
+}
+
+model MateriaPrima {
+  idMateriaPrima       Int       @id @default(autoincrement()) @map("id_materia_prima")
+  nombre               String
+  codigo               Int       @default(0)
+  descripcion          String    @default("")
+  categoria            String
+  tipoItem             TipoItem  @default(alimento) @map("tipo_item")
+  fechaVencimiento     DateTime  @map("fecha_vencimiento") @db.Date
+  requiereRefrigeracion Boolean  @default(false) @map("requiere_refrigeracion")
+  stockMinimo          Float     @default(0) @map("stock_minimo")
+  idMovimiento         Int?      @map("id_movimiento")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  detalleMenus DetalleMenu[]
+  movimientos  Movimiento[]
+
+  @@index([tipoItem])
+  @@index([idMovimiento])
+  @@map("materia_prima")
+}
+
+model HorarioServicio {
+  idHorario     Int           @id @default(autoincrement()) @map("id_horario")
+  nombreHorario String        @map("nombre_horario")
+  tipoComida    TipoComida    @map("tipo_comida")
+  diasSemana    String        @default("Lun-Vie") @map("dias_semana")
+  horaInicio    String        @map("hora_inicio")
+  horaFin       String        @map("hora_fin")
+  estado        EstadoEntidad @default(activo)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  registrosComida RegistroComida[]
+
+  @@index([tipoComida])
+  @@map("horario_servicio")
+}
+
+model Menu {
+  idMenu        Int           @id @default(autoincrement()) @map("id_menu")
+  idUsuario     Int           @map("id_usuario")
+  nombre        String
+  descripcion   String        @default("")
+  tipoComida    TipoComida    @map("tipo_comida")
+  estado        EstadoEntidad @default(activo)
+  fechaCreacion DateTime      @default(now()) @map("fecha_creacion") @db.Date
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario       Usuario       @relation(fields: [idUsuario], references: [idUsuario])
+  detalleMenus  DetalleMenu[]
+  registrosComida RegistroComida[]
+
+  @@index([idUsuario])
+  @@index([tipoComida])
+  @@map("menu")
+}
+
+model DetalleMenu {
+  idDetalleMenu   Int    @id @default(autoincrement()) @map("id_detalle_menu")
+  idMenu          Int    @map("id_menu")
+  idMateriaPrima  Int    @map("id_materia_prima")
+  unidadMedida    String @map("unidad_medida")
+  cantidadPorcion Float  @map("cantidad_porcion")
+
+  menu         Menu         @relation(fields: [idMenu], references: [idMenu], onDelete: Cascade)
+  materiaPrima MateriaPrima @relation(fields: [idMateriaPrima], references: [idMateriaPrima])
+
+  @@index([idMenu])
+  @@index([idMateriaPrima])
+  @@map("detalle_menu")
+}
+
+model Movimiento {
+  idMovimiento    Int            @id @default(autoincrement()) @map("id_movimiento")
+  idUsuario       Int            @map("id_usuario")
+  idMateriaPrima  Int            @map("id_materia_prima")
+  tipoMovimiento  TipoMovimiento @map("tipo_movimiento")
+  cantidad        Float
+  stockAnterior   Float          @map("stock_anterior")
+  stockNuevo      Float          @map("stock_nuevo")
+  motivo          String         @default("")
+  fechaMovimiento DateTime       @map("fecha_movimiento") @db.Date
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario      Usuario      @relation(fields: [idUsuario], references: [idUsuario])
+  materiaPrima MateriaPrima @relation(fields: [idMateriaPrima], references: [idMateriaPrima])
+
+  @@index([idUsuario])
+  @@index([idMateriaPrima, fechaMovimiento(sort: Desc)])
+  @@map("movimiento")
+}
+
+model RegistroComida {
+  idRegistro            Int      @id @default(autoincrement()) @map("id_registro")
+  idMenu                Int      @map("id_menu")
+  idPersonal            Int      @map("id_personal")
+  departamentoPersonal  String   @map("departamento_personal")
+  cantidad              Int
+  idHorario             Int      @map("id_horario")
+  fechaRegistro         DateTime @default(now()) @map("fecha_registro") @db.Date
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  menu     Menu            @relation(fields: [idMenu], references: [idMenu])
+  personal Personal        @relation(fields: [idPersonal], references: [idPersonal])
+  horario  HorarioServicio @relation(fields: [idHorario], references: [idHorario])
+  reportes Reporte[]
+
+  @@index([idMenu])
+  @@index([idPersonal])
+  @@index([idHorario])
+  @@index([fechaRegistro, idHorario])
+  @@map("registro_comida")
+}
+
+model Reporte {
+  idReporte    Int          @id @default(autoincrement()) @map("id_reporte")
+  idUsuario    Int          @map("id_usuario")
+  tipoReporte  String       @map("tipo_reporte")
+  fechaInicio  DateTime     @map("fecha_inicio") @db.Date
+  fechaFin     DateTime     @map("fecha_fin") @db.Date
+  totalComidas Int          @map("total_comidas")
+  idRegistro   Int?         @map("id_registro")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario  Usuario         @relation(fields: [idUsuario], references: [idUsuario])
+  registro RegistroComida? @relation(fields: [idRegistro], references: [idRegistro])
+
+  @@index([idUsuario])
+  @@index([idRegistro])
+  @@map("reporte")
+}

@@ -5,4 +5,5 @@ export interface RegistroComida {
   departamentoPersonal: string
   cantidad: number
   idHorario: number
+  fechaRegistro?: string
 }

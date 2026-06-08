@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/auth-store'
-import { mockApi } from '@/infrastructure/repositories/mock-api'
+import { signIn } from '@/lib/auth-service'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { usuarios } from '@/data/usuarios'
 import { personal } from '@/data/personal'
 import { cn } from '@/lib/utils'
@@ -24,11 +25,14 @@ export const Route = createFileRoute('/login')({
 const DEMO_ACCOUNTS = usuarios.map((u) => ({
   role: u.rol,
   username: u.nombreUsuario,
+  email: u.email ?? `${u.nombreUsuario}@comedor.local`,
   password: u.contrasena,
   label: u.rol === 'admin' ? 'Admin' : 'Supervisor',
   name:
     personal.find((p) => p.idPersonal === u.idPersonal)?.nombresApellidos ?? u.nombreUsuario,
 }))
+
+const useSupabase = isSupabaseConfigured()
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -94,7 +98,10 @@ function LoginPage() {
     setLoading(true)
     setError('')
 
-    const user = await mockApi.login(username, password)
+    const loginId = useSupabase
+      ? (username.includes('@') ? username : DEMO_ACCOUNTS.find((a) => a.username === username)?.email ?? username)
+      : username
+    const user = await signIn(loginId, password, selectedRole)
 
     if (!user) {
       incrementAttempts()
@@ -199,7 +206,7 @@ function LoginPage() {
               {/* Username */}
               <div className="space-y-1.5">
                 <label htmlFor="username" className="text-xs font-bold text-secondary uppercase tracking-wider block">
-                  Usuario
+                  {useSupabase ? 'Correo o usuario' : 'Usuario'}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
@@ -209,7 +216,7 @@ function LoginPage() {
                     autoComplete="username"
                     value={username}
                     onChange={(e) => handleUsernameChange(e.target.value)}
-                    placeholder="Nombre de usuario"
+                    placeholder={useSupabase ? 'admin@comedor.local' : 'Nombre de usuario'}
                     aria-invalid={!!error}
                     className={cn(
                       'w-full pl-10 pr-4 py-3 bg-muted border rounded-xl focus:ring-2 focus:ring-primary focus:border-primary text-sm transition-colors',

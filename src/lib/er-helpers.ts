@@ -106,7 +106,7 @@ export function enrichRegistros(
     const horario = horarios.find((h) => h.idHorario === registro.idHorario)
     return {
       ...registro,
-      fecha: menu?.fechaCreacion ?? '',
+      fecha: registro.fechaRegistro ?? menu?.fechaCreacion ?? '',
       tipoComida: horario?.tipoComida ?? menu?.tipoComida ?? 'almuerzo',
       nombreMenu: menu?.nombre ?? '',
     }

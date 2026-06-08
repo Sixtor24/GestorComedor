@@ -8,6 +8,7 @@ export const registrosComida: RegistroComida[] = [
     departamentoPersonal: 'Operaciones',
     cantidad: 85,
     idHorario: 2,
+    fechaRegistro: new Date().toISOString().split('T')[0],
   },
   {
     idRegistro: 2,
@@ -16,5 +17,6 @@ export const registrosComida: RegistroComida[] = [
     departamentoPersonal: 'Administración',
     cantidad: 42,
     idHorario: 1,
+    fechaRegistro: new Date().toISOString().split('T')[0],
   },
 ]

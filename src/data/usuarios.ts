@@ -1,9 +1,14 @@
 import { Usuario } from '@/domain/models/usuario'
 
-export const usuarios: Usuario[] = [
+export interface MockUsuario extends Usuario {
+  contrasena: string
+}
+
+export const usuarios: MockUsuario[] = [
   {
     idUsuario: 1,
     nombreUsuario: 'admin',
+    email: 'admin@comedor.local',
     contrasena: 'admin',
     estado: 'activo',
     rol: 'admin',
@@ -13,6 +18,7 @@ export const usuarios: Usuario[] = [
   {
     idUsuario: 2,
     nombreUsuario: 'supervisor',
+    email: 'supervisor@comedor.local',
     contrasena: 'supervisor',
     estado: 'activo',
     rol: 'supervisor',

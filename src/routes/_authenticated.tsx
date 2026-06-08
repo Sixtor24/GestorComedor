@@ -5,6 +5,7 @@ import { useUIStore } from '@/store/ui-store'
 import { cn } from '@/lib/utils'
 import { getNavForRole } from '@/lib/role-access'
 import { getUsuarioDisplayName, normalizeUsuarioSesion } from '@/lib/auth-utils'
+import { signOut, restoreSession } from '@/lib/auth-service'
 import {
   X,
   Info,
@@ -45,10 +46,17 @@ function AuthenticatedLayout() {
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await signOut()
     logout()
     navigate({ to: '/login' })
   }
+
+  useEffect(() => {
+    restoreSession().then((sesion) => {
+      if (sesion) useAuthStore.getState().setUser(sesion)
+    })
+  }, [])
 
   if (!user) return null
 

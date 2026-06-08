@@ -3,6 +3,7 @@ import { HorarioServicio } from '@/domain/models/horario-servicio'
 export const horarios: HorarioServicio[] = [
   {
     idHorario: 1,
+    nombreHorario: 'Desayuno',
     tipoComida: 'desayuno',
     estado: 'activo',
     diasSemana: 'Lun-Vie',
@@ -11,6 +12,7 @@ export const horarios: HorarioServicio[] = [
   },
   {
     idHorario: 2,
+    nombreHorario: 'Almuerzo',
     tipoComida: 'almuerzo',
     estado: 'activo',
     diasSemana: 'Lun-Vie',
@@ -19,6 +21,7 @@ export const horarios: HorarioServicio[] = [
   },
   {
     idHorario: 3,
+    nombreHorario: 'Merienda',
     tipoComida: 'merienda',
     estado: 'activo',
     diasSemana: 'Lun-Vie',
@@ -27,6 +30,7 @@ export const horarios: HorarioServicio[] = [
   },
   {
     idHorario: 4,
+    nombreHorario: 'Cena',
     tipoComida: 'cena',
     estado: 'activo',
     diasSemana: 'Lun-Sáb',

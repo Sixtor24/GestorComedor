@@ -134,9 +134,58 @@ export const mockApi = {
     return usuario ? toUsuarioSesion(usuario) : null
   },
 
-  async getUsuarios(): Promise<Omit<Usuario, 'contrasena'>[]> {
+  async getUsuarios(): Promise<Usuario[]> {
     await delay(400)
     return usuariosSeed.map(({ contrasena: _c, ...usuario }) => usuario)
+  },
+
+  async updateUsuario(idUsuario: number, data: Partial<Usuario>): Promise<Usuario> {
+    await delay(400)
+    const idx = usuariosSeed.findIndex((u) => u.idUsuario === idUsuario)
+    if (idx < 0) throw new Error('Usuario no encontrado')
+    Object.assign(usuariosSeed[idx], data)
+    const { contrasena: _c, ...usuario } = usuariosSeed[idx]
+    return usuario
+  },
+
+  async createUsuarioViaEdge(): Promise<Usuario> {
+    throw new Error('Crear usuarios requiere Supabase Edge Function')
+  },
+
+  async addMenu(menu: Omit<Menu, 'idMenu'>): Promise<Menu> {
+    await delay(400)
+    const idMenu = Math.max(0, ...menusState.map((m) => m.idMenu)) + 1
+    const nuevo = { ...menu, idMenu }
+    menusState.push(nuevo)
+    return nuevo
+  },
+
+  async upsertDetalleMenu(items: Omit<DetalleMenu, 'idDetalleMenu'>[], idMenu: number): Promise<DetalleMenu[]> {
+    await delay(400)
+    detalleMenuState = detalleMenuState.filter((d) => d.idMenu !== idMenu)
+    const nuevos = items.map((item, i) => ({
+      ...item,
+      idMenu,
+      idDetalleMenu: detalleMenuState.length + i + 1,
+    }))
+    detalleMenuState.push(...nuevos)
+    return nuevos
+  },
+
+  async updateHorario(idHorario: number, data: Partial<HorarioServicio>): Promise<HorarioServicio> {
+    await delay(400)
+    horariosState = horariosState.map((h) =>
+      h.idHorario === idHorario ? { ...h, ...data } : h
+    )
+    return horariosState.find((h) => h.idHorario === idHorario)!
+  },
+
+  async createReporte(reporte: Omit<Reporte, 'idReporte'>): Promise<Reporte> {
+    await delay(400)
+    const idReporte = Math.max(0, ...reportesState.map((r) => r.idReporte)) + 1
+    const nuevo = { ...reporte, idReporte }
+    reportesState.unshift(nuevo)
+    return nuevo
   },
 
   async getPersonal(): Promise<Personal[]> {
@@ -174,9 +223,11 @@ export const mockApi = {
     personalState = personalState.filter((p) => p.idPersonal !== idPersonal)
   },
 
-  async getMateriaPrimaInventario(): Promise<MateriaPrimaInventario[]> {
+  async getMateriaPrimaInventario(tipoItem?: 'material' | 'alimento'): Promise<MateriaPrimaInventario[]> {
     await delay(400)
-    return getInventario()
+    const inv = getInventario()
+    if (!tipoItem) return inv
+    return inv.filter((item) => (item.tipoItem ?? 'alimento') === tipoItem)
   },
 
   async addMateriaPrima(
@@ -278,11 +329,13 @@ export const mockApi = {
 
   async addRegistroComida(registro: Omit<RegistroComida, 'idRegistro'>): Promise<RegistroComida> {
     await delay(400)
+    const fecha = registro.fechaRegistro ?? new Date().toISOString().split('T')[0]
     const existingIndex = registrosState.findIndex(
       (item) =>
         item.idMenu === registro.idMenu &&
         item.idHorario === registro.idHorario &&
-        item.departamentoPersonal === registro.departamentoPersonal
+        item.departamentoPersonal === registro.departamentoPersonal &&
+        (item.fechaRegistro ?? '') === fecha
     )
 
     if (existingIndex >= 0) {
@@ -291,7 +344,7 @@ export const mockApi = {
       return saved
     }
 
-    const saved = { ...registro, idRegistro: nextRegistroId() }
+    const saved = { ...registro, idRegistro: nextRegistroId(), fechaRegistro: fecha }
     registrosState.push(saved)
     return saved
   },

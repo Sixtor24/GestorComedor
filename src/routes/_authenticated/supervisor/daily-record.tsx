@@ -71,6 +71,7 @@ function DailyRecordPage() {
         departamentoPersonal: departamento,
         cantidad: Number(cantidad),
         idHorario: horario.idHorario,
+        fechaRegistro: today,
       },
       {
         onSuccess: () => {

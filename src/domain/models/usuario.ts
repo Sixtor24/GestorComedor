@@ -5,7 +5,8 @@ export type Rol = 'admin' | 'supervisor'
 export interface Usuario {
   idUsuario: number
   nombreUsuario: string
-  contrasena: string
+  email?: string
+  authUserId?: string
   estado: EstadoEntidad
   rol: Rol
   fechaCreacion: string
@@ -16,6 +17,7 @@ export interface Usuario {
 export interface UsuarioSesion {
   idUsuario: number
   nombreUsuario: string
+  email?: string
   rol: Rol
   nombresApellidos: string
   idPersonal?: number

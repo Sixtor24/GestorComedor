@@ -1,7 +1,15 @@
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useUsuarios, usePersonal } from '@/application/hooks/use-queries'
+import { toast } from 'sonner'
+import { useUsuarios, usePersonal, useUpdateUsuario, useCreateUsuario } from '@/application/hooks/use-queries'
 import { requireUseCase } from '@/lib/role-access'
-import { ShieldCheck, Eye, CheckCircle, XCircle } from 'lucide-react'
+import { PageHeader } from '@/components/shared/page-header'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ShieldCheck, Eye, CheckCircle, XCircle, UserCog, Plus, X } from 'lucide-react'
+import { Rol } from '@/domain/models/usuario'
 
 export const Route = createFileRoute('/_authenticated/admin/users')({
   beforeLoad: () => requireUseCase('users'),
@@ -11,72 +19,158 @@ export const Route = createFileRoute('/_authenticated/admin/users')({
 function UsersPage() {
   const { data: usuarios, isLoading } = useUsuarios()
   const { data: personal } = usePersonal()
+  const updateUsuario = useUpdateUsuario()
+  const createUsuario = useCreateUsuario()
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    nombreUsuario: '',
+    rol: 'supervisor' as Rol,
+    idPersonal: '',
+  })
 
   const nombrePersonal = (idPersonal?: number) =>
     personal?.find((p) => p.idPersonal === idPersonal)?.nombresApellidos ?? '—'
 
+  const handleCreate = () => {
+    if (!form.email || !form.password || !form.nombreUsuario) {
+      toast.error('Completa email, contraseña y nombre de usuario')
+      return
+    }
+    createUsuario.mutate(
+      {
+        email: form.email,
+        password: form.password,
+        nombreUsuario: form.nombreUsuario,
+        rol: form.rol,
+        idPersonal: form.idPersonal ? Number(form.idPersonal) : undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success('Usuario creado correctamente')
+          setShowForm(false)
+          setForm({ email: '', password: '', nombreUsuario: '', rol: 'supervisor', idPersonal: '' })
+        },
+        onError: (err) => toast.error(err.message),
+      }
+    )
+  }
+
+  const toggleEstado = (idUsuario: number, estado: 'activo' | 'inactivo') => {
+    const nuevo = estado === 'activo' ? 'inactivo' : 'activo'
+    updateUsuario.mutate(
+      { idUsuario, data: { estado: nuevo } },
+      { onSuccess: () => toast.success(`Usuario ${nuevo}`) }
+    )
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold text-primary">Gestión de Usuarios</h1>
-        <p className="text-slate-500 text-sm mt-1">Cuentas de acceso al sistema y asignación de roles.</p>
-      </div>
+      <PageHeader
+        icon={UserCog}
+        title="Gestión de Usuarios"
+        description="Cuentas de acceso al sistema y asignación de roles admin/supervisor."
+        action={
+          <Button variant="accent" onClick={() => setShowForm(!showForm)}>
+            <Plus size={16} /> Nuevo usuario
+          </Button>
+        }
+      />
+
+      {showForm && (
+        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="font-semibold text-primary">Crear usuario</h3>
+            <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600" aria-label="Cerrar">
+              <X size={16} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Correo</Label>
+              <Input id="email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="usuario@comedor.local" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="nombreUsuario">Nombre de usuario</Label>
+              <Input id="nombreUsuario" value={form.nombreUsuario} onChange={(e) => setForm({ ...form, nombreUsuario: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Contraseña</Label>
+              <Input id="password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="rol">Rol</Label>
+              <select id="rol" value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value as Rol })} className="flex h-11 w-full rounded-xl border border-border bg-muted px-3 text-sm">
+                <option value="admin">Administrador</option>
+                <option value="supervisor">Supervisor</option>
+              </select>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="idPersonal">Personal vinculado (opcional)</Label>
+              <select id="idPersonal" value={form.idPersonal} onChange={(e) => setForm({ ...form, idPersonal: e.target.value })} className="flex h-11 w-full rounded-xl border border-border bg-muted px-3 text-sm">
+                <option value="">Sin vincular</option>
+                {personal?.map((p) => (
+                  <option key={p.idPersonal} value={p.idPersonal}>{p.nombresApellidos}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <Button onClick={handleCreate} disabled={createUsuario.isPending}>
+            {createUsuario.isPending ? 'Creando...' : 'Crear usuario'}
+          </Button>
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[600px] text-left text-sm">
-          <thead className="bg-slate-50 border-b">
-            <tr>
-              <th className="px-6 py-3 font-semibold text-muted-foreground">Usuario</th>
-              <th className="px-6 py-3 font-semibold text-muted-foreground">Nombre</th>
-              <th className="px-6 py-3 font-semibold text-muted-foreground">Rol</th>
-              <th className="px-6 py-3 font-semibold text-muted-foreground">Personal vinculado</th>
-              <th className="px-6 py-3 font-semibold text-muted-foreground text-center">Estado</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {isLoading ? (
+          <table className="w-full min-w-[700px] text-left text-sm">
+            <thead className="bg-slate-50 border-b">
               <tr>
-                <td colSpan={5} className="px-6 py-4 text-center text-muted-foreground">
-                  Cargando usuarios...
-                </td>
+                <th className="px-6 py-3 font-semibold text-muted-foreground">Usuario</th>
+                <th className="px-6 py-3 font-semibold text-muted-foreground">Email</th>
+                <th className="px-6 py-3 font-semibold text-muted-foreground">Nombre</th>
+                <th className="px-6 py-3 font-semibold text-muted-foreground">Rol</th>
+                <th className="px-6 py-3 font-semibold text-muted-foreground text-center">Estado</th>
+                <th className="px-6 py-3 font-semibold text-muted-foreground text-center">Acciones</th>
               </tr>
-            ) : (
-              usuarios?.map((usuario) => (
-                <tr key={usuario.idUsuario} className="hover:bg-slate-50">
-                  <td className="px-6 py-3 font-mono text-primary">{usuario.nombreUsuario}</td>
-                  <td className="px-6 py-3 font-medium">{nombrePersonal(usuario.idPersonal)}</td>
-                  <td className="px-6 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
-                        usuario.rol === 'admin'
-                          ? 'bg-primary/10 text-primary'
-                          : 'bg-accent/10 text-accent'
-                      }`}
-                    >
-                      {usuario.rol === 'admin' ? <ShieldCheck size={12} /> : <Eye size={12} />}
-                      {usuario.rol === 'admin' ? 'Administrador' : 'Supervisor'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-3 text-slate-500">
-                    {usuario.idPersonal ? `#${usuario.idPersonal}` : '—'}
-                  </td>
-                  <td className="px-6 py-3 text-center">
-                    {usuario.estado === 'activo' ? (
-                      <span className="inline-flex items-center gap-1 text-green-600 text-xs font-semibold">
-                        <CheckCircle size={14} /> Activo
+            </thead>
+            <tbody className="divide-y">
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={6} className="px-6 py-3"><Skeleton className="h-8 w-full" /></td>
+                  </tr>
+                ))
+              ) : (
+                usuarios?.map((usuario) => (
+                  <tr key={usuario.idUsuario} className="hover:bg-slate-50">
+                    <td className="px-6 py-3 font-mono text-primary">{usuario.nombreUsuario}</td>
+                    <td className="px-6 py-3 text-slate-500">{usuario.email ?? '—'}</td>
+                    <td className="px-6 py-3 font-medium">{nombrePersonal(usuario.idPersonal)}</td>
+                    <td className="px-6 py-3">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${usuario.rol === 'admin' ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent'}`}>
+                        {usuario.rol === 'admin' ? <ShieldCheck size={12} /> : <Eye size={12} />}
+                        {usuario.rol === 'admin' ? 'Administrador' : 'Supervisor'}
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-slate-400 text-xs font-semibold">
-                        <XCircle size={14} /> Inactivo
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="px-6 py-3 text-center">
+                      {usuario.estado === 'activo' ? (
+                        <span className="inline-flex items-center gap-1 text-green-600 text-xs font-semibold"><CheckCircle size={14} /> Activo</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-slate-400 text-xs font-semibold"><XCircle size={14} /> Inactivo</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-3 text-center">
+                      <Button variant="outline" size="sm" onClick={() => toggleEstado(usuario.idUsuario, usuario.estado)}>
+                        {usuario.estado === 'activo' ? 'Desactivar' : 'Activar'}
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

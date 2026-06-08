@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, Link } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useAuthStore } from '@/store/auth-store'
 import {
   usePersonalEmpresa,
@@ -16,11 +16,10 @@ import { TIPO_COMIDA_ICON } from '@/lib/tipo-comida-ui'
 import { TIPO_COMIDA_LABELS } from '@/domain/models/tipo-comida'
 import { Users, Download, UtensilsCrossed } from 'lucide-react'
 
+import { requireUseCase } from '@/lib/role-access'
+
 export const Route = createFileRoute('/_authenticated/admin/panel')({
-  beforeLoad: () => {
-    const user = useAuthStore.getState().user
-    if (user?.rol !== 'admin') throw redirect({ to: '/dashboard' })
-  },
+  beforeLoad: () => requireUseCase('panel'),
   component: AdminPanelPage,
 })
 

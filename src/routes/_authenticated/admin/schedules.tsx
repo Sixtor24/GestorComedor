@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { requireUseCase } from '@/lib/role-access'
-import { useHorarios, useAddHorario, useMenus } from '@/application/hooks/use-queries'
+import { toast } from 'sonner'
+import { useHorarios, useAddHorario, useUpdateHorario, useMenus } from '@/application/hooks/use-queries'
 import { platosFromDescripcion } from '@/lib/er-helpers'
 import { TIPO_COMIDA_LABELS, TipoComida } from '@/domain/models/tipo-comida'
 import { Clock, Plus, X, CalendarDays } from 'lucide-react'
@@ -15,7 +16,9 @@ function SchedulesPage() {
   const { data: horarios, isLoading } = useHorarios()
   const { data: menus } = useMenus()
   const addHorario = useAddHorario()
+  const updateHorario = useUpdateHorario()
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({
     tipoComida: 'almuerzo' as TipoComida,
     diasSemana: 'Lun-Vie',
@@ -29,12 +32,13 @@ function SchedulesPage() {
   const handleAdd = () => {
     if (!form.horaInicio || !form.horaFin) return
     addHorario.mutate({
+      nombreHorario: TIPO_COMIDA_LABELS[form.tipoComida],
       tipoComida: form.tipoComida,
       diasSemana: form.diasSemana,
       horaInicio: form.horaInicio,
       horaFin: form.horaFin,
       estado: 'activo',
-    })
+    }, { onSuccess: () => toast.success('Horario creado') })
     setForm({ tipoComida: 'almuerzo', diasSemana: 'Lun-Vie', horaInicio: '', horaFin: '' })
     setShowForm(false)
   }
@@ -158,6 +162,55 @@ function SchedulesPage() {
                     </p>
                   )}
                 </div>
+
+                <div className="flex gap-2 mt-4 pt-3 border-t border-slate-100">
+                  <button
+                    onClick={() => setEditingId(editingId === horario.idHorario ? null : horario.idHorario)}
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    {editingId === horario.idHorario ? 'Cerrar' : 'Editar'}
+                  </button>
+                  <button
+                    onClick={() =>
+                      updateHorario.mutate(
+                        { idHorario: horario.idHorario, data: { estado: horario.estado === 'activo' ? 'inactivo' : 'activo' } },
+                        { onSuccess: () => toast.success('Estado actualizado') }
+                      )
+                    }
+                    className="text-xs font-semibold text-slate-500 hover:text-accent"
+                  >
+                    {horario.estado === 'activo' ? 'Desactivar' : 'Activar'}
+                  </button>
+                </div>
+
+                {editingId === horario.idHorario && (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <input
+                      type="time"
+                      defaultValue={horario.horaInicio}
+                      onBlur={(e) =>
+                        updateHorario.mutate({ idHorario: horario.idHorario, data: { horaInicio: e.target.value } })
+                      }
+                      className="px-2 py-1.5 border rounded-lg text-xs"
+                    />
+                    <input
+                      type="time"
+                      defaultValue={horario.horaFin}
+                      onBlur={(e) =>
+                        updateHorario.mutate({ idHorario: horario.idHorario, data: { horaFin: e.target.value } })
+                      }
+                      className="px-2 py-1.5 border rounded-lg text-xs"
+                    />
+                    <input
+                      defaultValue={horario.diasSemana}
+                      onBlur={(e) =>
+                        updateHorario.mutate({ idHorario: horario.idHorario, data: { diasSemana: e.target.value } })
+                      }
+                      className="col-span-2 px-2 py-1.5 border rounded-lg text-xs"
+                      placeholder="Días"
+                    />
+                  </div>
+                )}
               </div>
             )
           })

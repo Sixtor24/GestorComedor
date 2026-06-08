@@ -1,40 +1,40 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { mockApi } from '@/infrastructure/repositories/mock-api'
+import { api } from '@/infrastructure/repositories'
 import { Personal } from '@/domain/models/personal'
 import { Usuario } from '@/domain/models/usuario'
 import { Menu } from '@/domain/models/menu'
 import { HorarioServicio } from '@/domain/models/horario-servicio'
 import { RegistroComida } from '@/domain/models/registro-comida'
 import { Movimiento } from '@/domain/models/movimiento'
-import { MateriaPrima } from '@/domain/models/materia-prima'
-
-export type PublicUsuario = Omit<Usuario, 'contrasena'>
+import { MateriaPrima, TipoItem } from '@/domain/models/materia-prima'
+import { DetalleMenu } from '@/domain/models/detalle-menu'
+import { Reporte } from '@/domain/models/reporte'
 
 export function usePersonal() {
   return useQuery({
     queryKey: ['personal'],
-    queryFn: mockApi.getPersonal,
+    queryFn: api.getPersonal,
   })
 }
 
 export function usePersonalEmpresa() {
   return useQuery({
     queryKey: ['personal', 'empresa'],
-    queryFn: mockApi.getPersonalEmpresa,
+    queryFn: api.getPersonalEmpresa,
   })
 }
 
 export function usePersonalComedor() {
   return useQuery({
     queryKey: ['personal', 'comedor'],
-    queryFn: mockApi.getPersonalComedor,
+    queryFn: api.getPersonalComedor,
   })
 }
 
 export function useAddPersonal() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<Personal, 'idPersonal'>) => mockApi.addPersonal(data),
+    mutationFn: (data: Omit<Personal, 'idPersonal'>) => api.addPersonal(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['personal'] })
     },
@@ -45,7 +45,7 @@ export function useUpdatePersonal() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ idPersonal, data }: { idPersonal: number; data: Partial<Personal> }) =>
-      mockApi.updatePersonal(idPersonal, data),
+      api.updatePersonal(idPersonal, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['personal'] }),
   })
 }
@@ -53,15 +53,15 @@ export function useUpdatePersonal() {
 export function useDeletePersonal() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (idPersonal: number) => mockApi.deletePersonal(idPersonal),
+    mutationFn: (idPersonal: number) => api.deletePersonal(idPersonal),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['personal'] }),
   })
 }
 
-export function useMateriaPrimaInventario() {
+export function useMateriaPrimaInventario(tipoItem?: TipoItem) {
   return useQuery({
-    queryKey: ['materiaPrimaInventario'],
-    queryFn: mockApi.getMateriaPrimaInventario,
+    queryKey: ['materiaPrimaInventario', tipoItem ?? 'all'],
+    queryFn: () => api.getMateriaPrimaInventario(tipoItem),
   })
 }
 
@@ -78,7 +78,7 @@ export function useAddMateriaPrima() {
       idUsuario: number
       stockInicial: number
       stockMinimo?: number
-    }) => mockApi.addMateriaPrima(data, idUsuario, stockInicial, stockMinimo),
+    }) => api.addMateriaPrima(data, idUsuario, stockInicial, stockMinimo),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
       qc.invalidateQueries({ queryKey: ['movimientos'] })
@@ -89,7 +89,15 @@ export function useAddMateriaPrima() {
 export function useMenus() {
   return useQuery({
     queryKey: ['menus'],
-    queryFn: mockApi.getMenus,
+    queryFn: api.getMenus,
+  })
+}
+
+export function useAddMenu() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Omit<Menu, 'idMenu'>) => api.addMenu(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['menus'] }),
   })
 }
 
@@ -104,7 +112,7 @@ export function useUpdateMenu() {
       idMenu: number
       data: Partial<Menu>
       idUsuario?: number
-    }) => mockApi.updateMenu(idMenu, data, idUsuario),
+    }) => api.updateMenu(idMenu, data, idUsuario),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['menus'] })
       qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
@@ -116,14 +124,23 @@ export function useUpdateMenu() {
 export function useHorarios() {
   return useQuery({
     queryKey: ['horarios'],
-    queryFn: mockApi.getHorarios,
+    queryFn: api.getHorarios,
   })
 }
 
 export function useAddHorario() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<HorarioServicio, 'idHorario'>) => mockApi.addHorario(data),
+    mutationFn: (data: Omit<HorarioServicio, 'idHorario'>) => api.addHorario(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['horarios'] }),
+  })
+}
+
+export function useUpdateHorario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idHorario, data }: { idHorario: number; data: Partial<HorarioServicio> }) =>
+      api.updateHorario(idHorario, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['horarios'] }),
   })
 }
@@ -131,14 +148,14 @@ export function useAddHorario() {
 export function useRegistrosComida() {
   return useQuery({
     queryKey: ['registrosComida'],
-    queryFn: mockApi.getRegistrosComida,
+    queryFn: api.getRegistrosComida,
   })
 }
 
 export function useAddRegistroComida() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Omit<RegistroComida, 'idRegistro'>) => mockApi.addRegistroComida(data),
+    mutationFn: (data: Omit<RegistroComida, 'idRegistro'>) => api.addRegistroComida(data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['registrosComida'] }),
   })
 }
@@ -152,7 +169,7 @@ export function useAddMovimiento() {
     }: {
       movement: Omit<Movimiento, 'idMovimiento'>
       idMateriaPrima: number
-    }) => mockApi.addMovimiento(movement, idMateriaPrima),
+    }) => api.addMovimiento(movement, idMateriaPrima),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['movimientos'] })
       qc.invalidateQueries({ queryKey: ['materiaPrimaInventario'] })
@@ -163,27 +180,75 @@ export function useAddMovimiento() {
 export function useDetalleMenu() {
   return useQuery({
     queryKey: ['detalleMenu'],
-    queryFn: mockApi.getDetalleMenu,
+    queryFn: api.getDetalleMenu,
+  })
+}
+
+export function useDetalleMenuByMenu(idMenu: number) {
+  return useQuery({
+    queryKey: ['detalleMenu', idMenu],
+    queryFn: () => api.getDetalleMenuByMenuId(idMenu),
+    enabled: idMenu > 0,
+  })
+}
+
+export function useUpsertDetalleMenu() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ items, idMenu }: { items: Omit<DetalleMenu, 'idDetalleMenu'>[]; idMenu: number }) =>
+      api.upsertDetalleMenu(items, idMenu),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['detalleMenu'] }),
   })
 }
 
 export function useMovimientos() {
   return useQuery({
     queryKey: ['movimientos'],
-    queryFn: mockApi.getMovimientos,
+    queryFn: api.getMovimientos,
   })
 }
 
 export function useUsuarios() {
   return useQuery({
     queryKey: ['usuarios'],
-    queryFn: mockApi.getUsuarios,
+    queryFn: api.getUsuarios,
+  })
+}
+
+export function useUpdateUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idUsuario, data }: { idUsuario: number; data: Partial<Usuario> }) =>
+      api.updateUsuario(idUsuario, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['usuarios'] }),
+  })
+}
+
+export function useCreateUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (params: {
+      email: string
+      password: string
+      nombreUsuario: string
+      rol: Usuario['rol']
+      idPersonal?: number
+    }) => api.createUsuarioViaEdge(params),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['usuarios'] }),
   })
 }
 
 export function useReportes() {
   return useQuery({
     queryKey: ['reportes'],
-    queryFn: mockApi.getReportes,
+    queryFn: api.getReportes,
+  })
+}
+
+export function useCreateReporte() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Omit<Reporte, 'idReporte'>) => api.createReporte(data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reportes'] }),
   })
 }

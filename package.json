@@ -6,7 +6,17 @@
   "scripts": {
     "dev": "vite --port 3000",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "db:generate": "prisma generate",
+    "db:rls": "echo Ejecuta supabase/migrations/20250607000001_rls_and_views.sql en el SQL Editor de Supabase tras db:migrate"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -17,6 +27,7 @@
     "@radix-ui/react-select": "^2.1.1",
     "@radix-ui/react-slot": "^1.1.0",
     "@radix-ui/react-tabs": "^1.1.0",
+    "@supabase/supabase-js": "^2.49.1",
     "@tanstack/react-query": "^5.51.1",
     "@tanstack/react-router": "^1.45.0",
     "class-variance-authority": "^0.7.0",
@@ -25,19 +36,24 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.52.1",
+    "sonner": "^1.7.4",
     "tailwind-merge": "^2.4.0",
     "tailwindcss-animate": "^1.0.7",
     "zod": "^3.23.8",
     "zustand": "^4.5.4"
   },
   "devDependencies": {
+    "@prisma/client": "^6.5.0",
     "@tanstack/router-plugin": "^1.45.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
+    "dotenv": "^17.4.2",
     "postcss": "^8.4.39",
+    "prisma": "^6.5.0",
     "tailwindcss": "^3.4.6",
+    "tsx": "^4.19.3",
     "typescript": "^5.5.3",
     "vite": "^5.3.4"
   }

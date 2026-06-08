@@ -22,34 +22,40 @@ import {
  */
 export type UseCase =
   | 'schedules' // C3
-  | 'inventory' // C2
+  | 'inventory' // C2 alimentos
+  | 'inventoryMaterials' // C2 materiales
   | 'menusConsult' // C1
   | 'menusManage' // S2
   | 'dailyRecord' // S3
   | 'reports' // R1-R4
   | 'users'
   | 'personal' // A1
+  | 'panel' // resumen admin
 
 export const USE_CASE_ACCESS: Record<UseCase, Rol[]> = {
   schedules: ['admin', 'supervisor'],
   inventory: ['admin', 'supervisor'],
+  inventoryMaterials: ['admin', 'supervisor'],
   menusConsult: ['admin', 'supervisor'],
   menusManage: ['supervisor'],
   dailyRecord: ['supervisor'],
   reports: ['admin', 'supervisor'],
   users: ['admin'],
   personal: ['admin'],
+  panel: ['admin'],
 }
 
 export const USE_CASE_LABELS: Record<UseCase, string> = {
   schedules: 'Configuración de horarios de servicio',
-  inventory: 'Inventario de materiales / materia prima',
+  inventory: 'Inventario de materia prima (alimentos)',
+  inventoryMaterials: 'Inventario de materiales y utensilios',
   menusConsult: 'Consulta de menús del día',
   menusManage: 'Gestión de menús (crear/editar)',
   dailyRecord: 'Registro de comidas elaboradas / servidas',
   reports: 'Visualización de reportes',
   users: 'Gestión de usuarios',
   personal: 'Control del personal',
+  panel: 'Panel administrativo',
 }
 
 export function requireUseCase(useCase: UseCase): void {
@@ -74,11 +80,13 @@ type NavRoute =
   | '/dashboard'
   | '/admin/schedules'
   | '/admin/inventory-food'
+  | '/admin/inventory-materials'
   | '/admin/menus'
   | '/supervisor/daily-record'
   | '/supervisor/reports'
   | '/admin/users'
   | '/admin/personal'
+  | '/admin/panel'
 
 export type NavItem = {
   icon: typeof LayoutDashboard
@@ -90,38 +98,44 @@ export type NavItem = {
 /** Etiquetas cortas para sidebar (evitan desbordamiento) */
 const NAV_LABELS: Record<UseCase, { admin: string; supervisor: string }> = {
   schedules: { admin: 'Horarios', supervisor: 'Horarios' },
-  inventory: { admin: 'Inventario', supervisor: 'Inventario' },
+  inventory: { admin: 'Alimentos', supervisor: 'Alimentos' },
+  inventoryMaterials: { admin: 'Materiales', supervisor: 'Materiales' },
   menusConsult: { admin: 'Consulta menús', supervisor: 'Menús' },
   menusManage: { admin: 'Menús', supervisor: 'Menús' },
   dailyRecord: { admin: 'Registro', supervisor: 'Registro' },
   reports: { admin: 'Reportes', supervisor: 'Reportes' },
   users: { admin: 'Usuarios', supervisor: 'Usuarios' },
   personal: { admin: 'Personal', supervisor: 'Personal' },
+  panel: { admin: 'Panel', supervisor: 'Panel' },
 }
 
 const NAV_ICONS: Record<UseCase, typeof LayoutDashboard> = {
   schedules: Clock,
   inventory: Package,
+  inventoryMaterials: Package,
   menusConsult: UtensilsCrossed,
   menusManage: UtensilsCrossed,
   dailyRecord: ClipboardList,
   reports: BarChart3,
   users: UserCog,
   personal: Users,
+  panel: LayoutDashboard,
 }
 
 const NAV_ROUTES: Partial<Record<UseCase, NavRoute>> = {
   schedules: '/admin/schedules',
   inventory: '/admin/inventory-food',
+  inventoryMaterials: '/admin/inventory-materials',
   menusConsult: '/admin/menus',
   dailyRecord: '/supervisor/daily-record',
   reports: '/supervisor/reports',
   users: '/admin/users',
   personal: '/admin/personal',
+  panel: '/admin/panel',
 }
 
-const ADMIN_ORDER: UseCase[] = ['schedules', 'inventory', 'menusConsult', 'reports', 'users', 'personal']
-const SUPERVISOR_ORDER: UseCase[] = ['schedules', 'inventory', 'menusConsult', 'dailyRecord', 'reports']
+const ADMIN_ORDER: UseCase[] = ['schedules', 'inventory', 'inventoryMaterials', 'menusConsult', 'reports', 'users', 'personal', 'panel']
+const SUPERVISOR_ORDER: UseCase[] = ['schedules', 'inventory', 'inventoryMaterials', 'menusConsult', 'dailyRecord', 'reports']
 
 function buildNavItem(useCase: UseCase, role: Rol): NavItem | null {
   const to = NAV_ROUTES[useCase]

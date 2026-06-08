@@ -8,7 +8,7 @@ import {
   useMovimientos,
   useAddMovimiento,
 } from '@/application/hooks/use-queries'
-import { getEstadoStock } from '@/domain/models/materia-prima'
+import { getEstadoStock, TipoItem } from '@/domain/models/materia-prima'
 import { TipoMovimiento } from '@/domain/models/movimiento'
 import { applyStockDelta } from '@/lib/er-helpers'
 import {
@@ -25,7 +25,7 @@ import {
 
 export const Route = createFileRoute('/_authenticated/admin/inventory-food')({
   beforeLoad: () => requireUseCase('inventory'),
-  component: InventoryFoodPage,
+  component: () => <InventoryPage tipoItem="alimento" title="Materia Prima (Alimentos)" subtitle="Inventario de alimentos e ingredientes para elaboración." addLabel="Agregar alimento" />,
 })
 
 const MOVEMENT_LABELS: Record<TipoMovimiento, string> = {
@@ -34,9 +34,16 @@ const MOVEMENT_LABELS: Record<TipoMovimiento, string> = {
   ajuste: 'Ajuste',
 }
 
-function InventoryFoodPage() {
+interface InventoryPageProps {
+  tipoItem: TipoItem
+  title: string
+  subtitle: string
+  addLabel: string
+}
+
+export function InventoryPage({ tipoItem, title, subtitle, addLabel }: InventoryPageProps) {
   const { user } = useAuthStore()
-  const { data: inventario, isLoading } = useMateriaPrimaInventario()
+  const { data: inventario, isLoading } = useMateriaPrimaInventario(tipoItem)
   const { data: movimientos, isLoading: loadingMovimientos } = useMovimientos()
   const addMateriaPrima = useAddMateriaPrima()
   const addMovimiento = useAddMovimiento()
@@ -74,6 +81,7 @@ function InventoryFoodPage() {
         categoria: form.categoria || 'General',
         fechaVencimiento: new Date(Date.now() + 180 * 86400000).toISOString().split('T')[0],
         requiereRefrigeracion: form.requiereRefrigeracion,
+        tipoItem,
       },
       idUsuario: user.idUsuario,
       stockInicial: form.stockInicial,
@@ -134,16 +142,14 @@ function InventoryFoodPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl md:text-3xl font-bold text-primary">Materia Prima</h1>
-          <p className="text-slate-500 text-sm">
-            Inventario según ER: stock derivado de movimiento.stock_nuevo.
-          </p>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-primary">{title}</h1>
+          <p className="text-slate-500 text-sm">{subtitle}</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center justify-center gap-2 px-4 py-2 bg-accent text-white rounded-xl text-sm font-bold shrink-0 w-full sm:w-auto"
         >
-          <Plus size={16} /> Agregar materia prima
+          <Plus size={16} /> {addLabel}
         </button>
       </div>
 
