@@ -3,14 +3,11 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/auth-store'
 import { signIn } from '@/lib/auth-service'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
-import { usuarios } from '@/data/usuarios'
-import { personal } from '@/data/personal'
 import { cn } from '@/lib/utils'
 import {
   Lock,
   User,
   LogIn,
-  ShieldCheck,
   Eye,
   EyeOff,
   AlertCircle,
@@ -22,16 +19,6 @@ export const Route = createFileRoute('/login')({
   component: LoginPage,
 })
 
-const DEMO_ACCOUNTS = usuarios.map((u) => ({
-  role: u.rol,
-  username: u.nombreUsuario,
-  email: u.email ?? `${u.nombreUsuario}@comedor.local`,
-  password: u.contrasena,
-  label: u.rol === 'admin' ? 'Admin' : 'Supervisor',
-  name:
-    personal.find((p) => p.idPersonal === u.idPersonal)?.nombresApellidos ?? u.nombreUsuario,
-}))
-
 const useSupabase = isSupabaseConfigured()
 
 function LoginPage() {
@@ -39,7 +26,6 @@ function LoginPage() {
   const { setUser, incrementAttempts, loginAttempts, lockedUntil } = useAuthStore()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [selectedRole, setSelectedRole] = useState<'admin' | 'supervisor'>('admin')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -68,22 +54,6 @@ function LoginPage() {
     if (error) setError('')
   }
 
-  const fillDemoAccount = (role: 'admin' | 'supervisor') => {
-    const account = DEMO_ACCOUNTS.find((a) => a.role === role)
-    if (!account) return
-    setSelectedRole(role)
-    setUsername(account.username)
-    setPassword(account.password)
-    setError('')
-  }
-
-  const handleUsernameChange = (value: string) => {
-    setUsername(value)
-    clearError()
-    const match = DEMO_ACCOUNTS.find((a) => a.username === value)
-    if (match) setSelectedRole(match.role)
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (isLocked) {
@@ -98,10 +68,7 @@ function LoginPage() {
     setLoading(true)
     setError('')
 
-    const loginId = useSupabase
-      ? (username.includes('@') ? username : DEMO_ACCOUNTS.find((a) => a.username === username)?.email ?? username)
-      : username
-    const user = await signIn(loginId, password, selectedRole)
+    const user = await signIn(username, password)
 
     if (!user) {
       incrementAttempts()
@@ -112,10 +79,6 @@ function LoginPage() {
           `Usuario o contraseña incorrectos. Te quedan ${attemptsLeft - 1} intento${attemptsLeft - 1 === 1 ? '' : 's'}.`
         )
       }
-    } else if (user.rol !== selectedRole) {
-      incrementAttempts()
-      const correctRole = user.rol === 'admin' ? 'Admin' : 'Supervisor'
-      setError(`Estas credenciales pertenecen al rol ${correctRole}. Cambia el rol de acceso e intenta de nuevo.`)
     } else {
       setUser(user)
       navigate({ to: '/dashboard' })
@@ -175,35 +138,6 @@ function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-              {/* Role Selector */}
-              <div>
-                <label className="text-xs font-bold text-secondary uppercase tracking-wider block mb-2">
-                  Rol de acceso
-                </label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-muted rounded-xl">
-                  {DEMO_ACCOUNTS.map((account) => (
-                    <button
-                      key={account.role}
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole(account.role)
-                        clearError()
-                      }}
-                      className={cn(
-                        'flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all',
-                        selectedRole === account.role
-                          ? 'bg-white text-primary shadow-sm ring-1 ring-primary/20'
-                          : 'text-muted-foreground hover:text-secondary'
-                      )}
-                    >
-                      {account.role === 'admin' ? <ShieldCheck size={16} /> : <Eye size={16} />}
-                      <span>{account.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Username */}
               <div className="space-y-1.5">
                 <label htmlFor="username" className="text-xs font-bold text-secondary uppercase tracking-wider block">
                   {useSupabase ? 'Correo o usuario' : 'Usuario'}
@@ -215,7 +149,10 @@ function LoginPage() {
                     type="text"
                     autoComplete="username"
                     value={username}
-                    onChange={(e) => handleUsernameChange(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value)
+                      clearError()
+                    }}
                     placeholder={useSupabase ? 'admin@comedor.local' : 'Nombre de usuario'}
                     aria-invalid={!!error}
                     className={cn(
@@ -296,7 +233,7 @@ function LoginPage() {
 
           <footer className="mt-6 text-center">
             <p className="text-xs text-muted-foreground">
-              © 2026 - 2026 GestorComedor. Todos los derechos reservados.
+              © 2026 - GestorComedor. Todos los derechos reservados.
             </p>
           </footer>
         </div>

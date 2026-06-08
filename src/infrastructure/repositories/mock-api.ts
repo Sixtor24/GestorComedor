@@ -143,7 +143,11 @@ export const mockApi = {
     await delay(400)
     const idx = usuariosSeed.findIndex((u) => u.idUsuario === idUsuario)
     if (idx < 0) throw new Error('Usuario no encontrado')
-    Object.assign(usuariosSeed[idx], data)
+    if (usuariosSeed[idx].rol === 'admin' && data.estado === 'inactivo') {
+      throw new Error('No puedes desactivar al administrador del sistema')
+    }
+    const { rol: _rol, ...safeData } = data
+    Object.assign(usuariosSeed[idx], safeData)
     const { contrasena: _c, ...usuario } = usuariosSeed[idx]
     return usuario
   },

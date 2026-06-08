@@ -40,6 +40,13 @@ Deno.serve(async (req) => {
 
     const { email, password, nombreUsuario, rol, idPersonal } = await req.json()
 
+    if (rol === 'admin') {
+      return new Response(
+        JSON.stringify({ error: 'Solo puede existir un administrador. Cree cuentas con rol supervisor.' }),
+        { status: 400, headers: corsHeaders }
+      )
+    }
+
     const { data: authData, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
@@ -56,7 +63,7 @@ Deno.serve(async (req) => {
         auth_user_id: authData.user.id,
         nombre_usuario: nombreUsuario,
         email,
-        rol,
+        rol: 'supervisor',
         estado: 'activo',
         id_personal: idPersonal ?? null,
       })

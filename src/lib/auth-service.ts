@@ -1,23 +1,22 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase/client'
 import { supabaseApi } from '@/infrastructure/repositories/supabase-repository'
 import { mockApi } from '@/infrastructure/repositories/mock-api'
-import { UsuarioSesion, Rol } from '@/domain/models/usuario'
+import { UsuarioSesion } from '@/domain/models/usuario'
 
-const MOCK_CREDENTIALS: Record<string, { password: string; rol: Rol; email?: string }> = {
-  admin: { password: 'admin', rol: 'admin', email: 'admin@comedor.local' },
-  supervisor: { password: 'supervisor', rol: 'supervisor', email: 'supervisor@comedor.local' },
+const MOCK_CREDENTIALS: Record<string, { password: string }> = {
+  admin: { password: 'admin' },
+  supervisor: { password: 'supervisor' },
 }
 
 export async function signIn(
   emailOrUsername: string,
-  password: string,
-  expectedRol: Rol
+  password: string
 ): Promise<UsuarioSesion | null> {
   const useMock = import.meta.env.VITE_USE_MOCK === 'true' || !isSupabaseConfigured()
 
   if (useMock) {
     const cred = MOCK_CREDENTIALS[emailOrUsername]
-    if (!cred || cred.password !== password || cred.rol !== expectedRol) return null
+    if (!cred || cred.password !== password) return null
     return mockApi.login(emailOrUsername, password)
   }
 
@@ -29,7 +28,7 @@ export async function signIn(
   if (error || !data.user) return null
 
   const sesion = await supabaseApi.fetchUsuarioSesion(data.user.id)
-  if (!sesion || sesion.rol !== expectedRol) {
+  if (!sesion) {
     await supabase.auth.signOut()
     return null
   }

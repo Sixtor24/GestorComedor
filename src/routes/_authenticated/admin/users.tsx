@@ -3,20 +3,28 @@ import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useUsuarios, usePersonal, useUpdateUsuario, useCreateUsuario } from '@/application/hooks/use-queries'
 import { requireUseCase } from '@/lib/role-access'
+import { useAuthStore } from '@/store/auth-store'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ShieldCheck, Eye, CheckCircle, XCircle, UserCog, Plus, X } from 'lucide-react'
-import { Rol } from '@/domain/models/usuario'
+import { Usuario } from '@/domain/models/usuario'
 
 export const Route = createFileRoute('/_authenticated/admin/users')({
   beforeLoad: () => requireUseCase('users'),
   component: UsersPage,
 })
 
+function canToggleEstado(usuario: Usuario, currentUserId?: number): boolean {
+  if (usuario.rol === 'admin') return false
+  if (currentUserId !== undefined && usuario.idUsuario === currentUserId) return false
+  return true
+}
+
 function UsersPage() {
+  const { user: currentUser } = useAuthStore()
   const { data: usuarios, isLoading } = useUsuarios()
   const { data: personal } = usePersonal()
   const updateUsuario = useUpdateUsuario()
@@ -26,7 +34,6 @@ function UsersPage() {
     email: '',
     password: '',
     nombreUsuario: '',
-    rol: 'supervisor' as Rol,
     idPersonal: '',
   })
 
@@ -43,24 +50,28 @@ function UsersPage() {
         email: form.email,
         password: form.password,
         nombreUsuario: form.nombreUsuario,
-        rol: form.rol,
+        rol: 'supervisor',
         idPersonal: form.idPersonal ? Number(form.idPersonal) : undefined,
       },
       {
         onSuccess: () => {
-          toast.success('Usuario creado correctamente')
+          toast.success('Supervisor creado correctamente')
           setShowForm(false)
-          setForm({ email: '', password: '', nombreUsuario: '', rol: 'supervisor', idPersonal: '' })
+          setForm({ email: '', password: '', nombreUsuario: '', idPersonal: '' })
         },
         onError: (err) => toast.error(err.message),
       }
     )
   }
 
-  const toggleEstado = (idUsuario: number, estado: 'activo' | 'inactivo') => {
-    const nuevo = estado === 'activo' ? 'inactivo' : 'activo'
+  const toggleEstado = (usuario: Usuario) => {
+    if (!canToggleEstado(usuario, currentUser?.idUsuario)) {
+      toast.error('No puedes desactivar al administrador del sistema')
+      return
+    }
+    const nuevo = usuario.estado === 'activo' ? 'inactivo' : 'activo'
     updateUsuario.mutate(
-      { idUsuario, data: { estado: nuevo } },
+      { idUsuario: usuario.idUsuario, data: { estado: nuevo } },
       { onSuccess: () => toast.success(`Usuario ${nuevo}`) }
     )
   }
@@ -70,10 +81,10 @@ function UsersPage() {
       <PageHeader
         icon={UserCog}
         title="Gestión de Usuarios"
-        description="Cuentas de acceso al sistema y asignación de roles admin/supervisor."
+        description="Gestiona supervisores de acceso. Solo existe un administrador del sistema."
         action={
           <Button variant="accent" onClick={() => setShowForm(!showForm)}>
-            <Plus size={16} /> Nuevo usuario
+            <Plus size={16} /> Nuevo supervisor
           </Button>
         }
       />
@@ -81,7 +92,7 @@ function UsersPage() {
       {showForm && (
         <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-primary">Crear usuario</h3>
+            <h3 className="font-semibold text-primary">Crear supervisor</h3>
             <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600" aria-label="Cerrar">
               <X size={16} />
             </button>
@@ -99,13 +110,6 @@ function UsersPage() {
               <Label htmlFor="password">Contraseña</Label>
               <Input id="password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="rol">Rol</Label>
-              <select id="rol" value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value as Rol })} className="flex h-11 w-full rounded-xl border border-border bg-muted px-3 text-sm">
-                <option value="admin">Administrador</option>
-                <option value="supervisor">Supervisor</option>
-              </select>
-            </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="idPersonal">Personal vinculado (opcional)</Label>
               <select id="idPersonal" value={form.idPersonal} onChange={(e) => setForm({ ...form, idPersonal: e.target.value })} className="flex h-11 w-full rounded-xl border border-border bg-muted px-3 text-sm">
@@ -117,7 +121,7 @@ function UsersPage() {
             </div>
           </div>
           <Button onClick={handleCreate} disabled={createUsuario.isPending}>
-            {createUsuario.isPending ? 'Creando...' : 'Crear usuario'}
+            {createUsuario.isPending ? 'Creando...' : 'Crear supervisor'}
           </Button>
         </div>
       )}
@@ -162,9 +166,13 @@ function UsersPage() {
                       )}
                     </td>
                     <td className="px-6 py-3 text-center">
-                      <Button variant="outline" size="sm" onClick={() => toggleEstado(usuario.idUsuario, usuario.estado)}>
-                        {usuario.estado === 'activo' ? 'Desactivar' : 'Activar'}
-                      </Button>
+                      {canToggleEstado(usuario, currentUser?.idUsuario) ? (
+                        <Button variant="outline" size="sm" onClick={() => toggleEstado(usuario)}>
+                          {usuario.estado === 'activo' ? 'Desactivar' : 'Activar'}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Protegido</span>
+                      )}
                     </td>
                   </tr>
                 ))

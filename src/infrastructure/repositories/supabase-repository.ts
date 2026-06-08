@@ -80,7 +80,6 @@ export const supabaseApi = {
   async updateUsuario(idUsuario: number, data: Partial<Usuario>): Promise<Usuario> {
     const payload: Record<string, unknown> = {}
     if (data.nombreUsuario !== undefined) payload.nombre_usuario = data.nombreUsuario
-    if (data.rol !== undefined) payload.rol = data.rol
     if (data.estado !== undefined) payload.estado = data.estado
     if (data.idPersonal !== undefined) payload.id_personal = data.idPersonal
 

@@ -16,8 +16,7 @@ import {
  * Flujos según diagrama de secuencia corregido:
  * - A1: personal (solo admin)
  * - C1-C3: compartidos (admin + supervisor)
- * - S2: gestión de menús (solo supervisor)
- * - S3: registro de comidas (solo supervisor)
+ * - S2-S3: gestión de menús y registro (admin + supervisor; supervisor no accede a A1/usuarios/panel)
  * - R1-R4: reportes (compartidos)
  */
 export type UseCase =
@@ -37,8 +36,8 @@ export const USE_CASE_ACCESS: Record<UseCase, Rol[]> = {
   inventory: ['admin', 'supervisor'],
   inventoryMaterials: ['admin', 'supervisor'],
   menusConsult: ['admin', 'supervisor'],
-  menusManage: ['supervisor'],
-  dailyRecord: ['supervisor'],
+  menusManage: ['admin', 'supervisor'],
+  dailyRecord: ['admin', 'supervisor'],
   reports: ['admin', 'supervisor'],
   users: ['admin'],
   personal: ['admin'],
@@ -70,7 +69,7 @@ export function canAccess(useCase: UseCase, role: Rol): boolean {
 }
 
 export function getUseCaseDescription(useCase: UseCase, role: Rol): string {
-  if (useCase === 'menusConsult' && role === 'supervisor') {
+  if (useCase === 'menusConsult' && canAccess('menusManage', role)) {
     return USE_CASE_LABELS.menusManage
   }
   return USE_CASE_LABELS[useCase]
@@ -100,7 +99,7 @@ const NAV_LABELS: Record<UseCase, { admin: string; supervisor: string }> = {
   schedules: { admin: 'Horarios', supervisor: 'Horarios' },
   inventory: { admin: 'Alimentos', supervisor: 'Alimentos' },
   inventoryMaterials: { admin: 'Materiales', supervisor: 'Materiales' },
-  menusConsult: { admin: 'Consulta menús', supervisor: 'Menús' },
+  menusConsult: { admin: 'Menús', supervisor: 'Menús' },
   menusManage: { admin: 'Menús', supervisor: 'Menús' },
   dailyRecord: { admin: 'Registro', supervisor: 'Registro' },
   reports: { admin: 'Reportes', supervisor: 'Reportes' },
@@ -134,7 +133,7 @@ const NAV_ROUTES: Partial<Record<UseCase, NavRoute>> = {
   panel: '/admin/panel',
 }
 
-const ADMIN_ORDER: UseCase[] = ['schedules', 'inventory', 'inventoryMaterials', 'menusConsult', 'reports', 'users', 'personal', 'panel']
+const ADMIN_ORDER: UseCase[] = ['schedules', 'inventory', 'inventoryMaterials', 'menusConsult', 'dailyRecord', 'reports', 'users', 'personal', 'panel']
 const SUPERVISOR_ORDER: UseCase[] = ['schedules', 'inventory', 'inventoryMaterials', 'menusConsult', 'dailyRecord', 'reports']
 
 function buildNavItem(useCase: UseCase, role: Rol): NavItem | null {
